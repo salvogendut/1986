@@ -131,8 +131,8 @@ switching, blank floppy creation, unthrottled disk operations, and dual-display
 GIF capture. It also improves VIC/VDC demo rendering, restores the VDC blinking
 cursor, and fixes input handling, fullscreen selection, and host CPU pacing.
 
-Tagged releases build Fedora RPM, Debian DEB, Windows portable ZIP, macOS app
-bundles for Apple Silicon and Intel, and a Linux Flatpak bundle. ROM images are
+Tagged releases build Fedora RPM, Debian DEB, Windows portable ZIP, a macOS app
+bundle for Apple Silicon and a Linux Flatpak bundle. ROM images are
 never included.
 
 ## Project family
