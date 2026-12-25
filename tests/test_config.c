@@ -15,6 +15,10 @@ int main(void) {
     CHECK(cfg.col_mode_80, "default display is 80 columns");
     CHECK(cfg.vdc_ram_kb == 64, "C128DCR defaults to 64K VDC RAM");
     CHECK(!cfg.reu_enabled && cfg.reu_size_kb == 512, "REU defaults off with 512K selected");
+    CHECK(!cfg.picotron_enabled && cfg.picotron_page == 0xDE && !cfg.picotron_irq &&
+          cfg.picotron_link == 0 && !strcmp(cfg.picotron_rs232, "pty") &&
+          cfg.picotron_rs232_port == 6551 && !strcmp(cfg.picotron_pty_link, "/tmp/1986-picotron"),
+          "PICOTRON card defaults off: $DE00, NMI, DB9 on a PTY");
     CHECK(!cfg.double_z80_frequency, "doubled Z80 frequency defaults off");
     CHECK(!cfg.unified_capture, "unified GIF capture defaults off");
     CHECK(!cfg.real_disk_drive, "real drive defaults off");
@@ -59,6 +63,13 @@ int main(void) {
     cfg.vdc_ram_kb = 16;
     cfg.reu_enabled = true;
     cfg.reu_size_kb = 256;
+    cfg.picotron_enabled = true;
+    cfg.picotron_page = 0xDF;
+    cfg.picotron_irq = true;
+    cfg.picotron_link = 1;
+    snprintf(cfg.picotron_rs232, sizeof(cfg.picotron_rs232), "%s", "tcp");
+    cfg.picotron_rs232_port = 2323;
+    snprintf(cfg.picotron_pty_link, sizeof(cfg.picotron_pty_link), "%s", "/run/user/db9");
     cfg.double_z80_frequency = true;
     cfg.unified_capture = true;
     cfg.real_disk_drive = true;
@@ -92,6 +103,15 @@ int main(void) {
     CHECK(!back.col_mode_80, "40-column mode roundtrip");
     CHECK(back.vdc_ram_kb == 16, "16K VDC RAM setting roundtrip");
     CHECK(back.reu_enabled && back.reu_size_kb == 256, "REU settings roundtrip");
+    CHECK(back.picotron_enabled && back.picotron_page == 0xDF && back.picotron_irq &&
+          back.picotron_link == 1 && !strcmp(back.picotron_rs232, "tcp") &&
+          back.picotron_rs232_port == 2323 && !strcmp(back.picotron_pty_link, "/run/user/db9"),
+          "PICOTRON settings roundtrip");
+    CHECK(config_save_picotron_link(path, 0) && config_load(&back, path) &&
+          back.picotron_link == 0 && back.picotron_rs232_port == 2323 && back.reu_size_kb == 256,
+          "saving the card's power-on link keeps everything else");
+    CHECK(config_save_picotron_link(path, 1) && config_load(&back, path) && back.picotron_link == 1,
+          "and back to the modem");
     CHECK(back.double_z80_frequency, "doubled Z80 frequency roundtrip");
     CHECK(back.unified_capture, "unified GIF capture roundtrip");
     CHECK(back.real_disk_drive, "real-drive preference roundtrip");
@@ -161,7 +181,8 @@ int main(void) {
     CHECK(collision != NULL, "create unit-collision config");
     if (collision) {
         fputs("drive_unit = 10\ndrive2_unit = 10\nsecond_drive = 1\n"
-              "vdc_ram_kb = 32\ndrive_type = 999\ndrive2_type = 0\nreu_size_kb = -1\n", collision);
+              "vdc_ram_kb = 32\ndrive_type = 999\ndrive2_type = 0\nreu_size_kb = -1\n"
+              "picotron_rs232 = serial\npicotron_rs232_port = 70000\n", collision);
         fclose(collision);
     }
     CHECK(config_load(&back, path) && back.drive_unit == 10 &&
@@ -169,6 +190,8 @@ int main(void) {
           "loading a colliding unit assignment chooses a distinct unit");
     CHECK(back.vdc_ram_kb == 64, "invalid VDC RAM size falls back to DCR default");
     CHECK(back.reu_size_kb == 512, "invalid REU size defaults to 512K");
+    CHECK(!strcmp(back.picotron_rs232, "pty") && back.picotron_rs232_port == 6551,
+          "invalid PICOTRON DB9 backend and port fall back to the defaults");
     CHECK(back.drive_type == 1571 && back.drive2_type == 1571,
           "invalid hardware drive types fall back to 1571");
 

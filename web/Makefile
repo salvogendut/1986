@@ -6,7 +6,7 @@ CFLAGS := -O2 -std=c11 -D_GNU_SOURCE -Wall -Wextra -Icompat -I../src -I../src/vi
 
 SRCS := \
 	../src/config.c ../src/kbd.c ../src/joyport.c ../src/c128.c \
-	../src/cpu.c ../src/mem.c ../src/reu.c ../src/cartridge.c ../src/mmu.c \
+	../src/cpu.c ../src/mem.c ../src/reu.c ../src/picotron128.c ../src/cartridge.c ../src/mmu.c \
 	../src/vic.c ../src/vdc.c ../src/cia.c ../src/sid.c ../src/z80.c \
 	../src/vice/maincpu.c ../src/vice/interrupt.c \
 	../src/disk_image.c ../src/drive.c ../src/drive1571cr.c ../src/drive_cpu6502.c \

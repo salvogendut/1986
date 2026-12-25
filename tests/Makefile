@@ -17,8 +17,9 @@ TESTS += test-drive-warp
 TESTS += test-machine-clock test-drive1581 test-wd1770
 TESTS += test-real-drives test-wd1770-write
 TESTS += test-reu
+TESTS += test-picotron128
 
-MACHINE_SOURCES = $(addprefix ../src/,c128.c cpu.c mem.c reu.c mmu.c vic.c vdc.c \
+MACHINE_SOURCES = $(addprefix ../src/,c128.c cpu.c mem.c reu.c picotron128.c mmu.c vic.c vdc.c \
     cia.c sid.c z80.c kbd.c joyport.c tape.c drive.c drive1571cr.c drive_cpu6502.c \
     drive1581.c wd1770.c \
     disk_image.c virtual_drive.c gcr_drive.c via6522.c iec_bus.c \
@@ -174,12 +175,17 @@ test-snapshot: test_snapshot.c ../src/snapshot.c ../src/snapshot.h ../src/tape.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(SDL3_CFLAGS) -std=gnu11 -Wall -Wextra -I../src \
 		test_snapshot.c ../src/snapshot.c ../src/tape.c ../src/reu.c -lm -o $@
 
+test-picotron128: test_picotron128.c ../src/picotron128.c ../src/picotron128.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) -std=c11 -Wall -Wextra -I../src \
+		test_picotron128.c ../src/picotron128.c -o $@
+
 test-reu: test_reu.c ../src/reu.c ../src/reu.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) -std=c11 -Wall -Wextra -I../src \
 		test_reu.c ../src/reu.c -o $@
 
 check: $(TESTS)
 	./test-reu
+	./test-picotron128
 	./test-cpu
 	./test-machine-clock
 	./test-real-drives

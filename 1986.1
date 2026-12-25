@@ -62,6 +62,17 @@ Exit after N emulated frames.
 \fB\-\-no\-throttle\fR
 Run without real-time frame pacing.
 .TP
+\fB\-\-picotron\fR
+Fit the PICOTRON/232/W card: a SwiftLink/Turbo232-compatible 6551 at $DE00
+whose DB9 is a pseudo-terminal (alias \fI/tmp/1986-picotron\fR).
+.TP
+\fB\-\-picotron\-modem\fR
+Fit the card and start its 6551 on the Hayes Wi-Fi modem, which dials Telnet
+hosts through the host's network.
+.TP
+\fB\-\-picotron\-tcp\fR N
+Fit the card with its DB9 on a TCP listener at localhost:N.
+.TP
 \fB\-\-help\fR
 Show this help and exit.
 .SH KEYS

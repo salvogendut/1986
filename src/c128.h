@@ -17,6 +17,7 @@
 #include "drive_monitor.h"
 #include "tape.h"
 #include "reu.h"
+#include "picotron128.h"
 #include "config.h"
 #include <stdbool.h>
 
@@ -86,6 +87,7 @@ typedef struct {
     JoyPorts joyports;
     Tape    tape;
     Reu     reu;
+    Picotron128 picotron; /* optional PICOTRON/232/W C128 card (6551 + Wi-Fi modem) */
     Drive   drive;
     Drive   drive2;
     Drive1571Cr integrated_drive; /* independent ROM-backed 1571CR machine */
