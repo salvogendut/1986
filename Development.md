@@ -160,7 +160,7 @@ bus cycles. Wi-Fi commands are accepted without effect; the link register
 always reports Wi-Fi up.
 
 The card is not in snapshots, and the host half (`PICOTRON128_HOST`) is
-compiled out for Emscripten, where the card has no DB9 or network.
+compiled out for Emscripten and Windows, where the card has no DB9 or network.
 `test_picotron128.c` covers the registers, mirrors, pacing, interrupts, the
 link register's save bit across reset, modem commands, a real call to a
 loopback listener (Telnet stripping and IAC doubling both ways, escape, hang-up,

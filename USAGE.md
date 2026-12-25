@@ -101,7 +101,9 @@ the card's Wi-Fi set-up commands (`AT$SSID=`, `AT$PASS=`, `AT$JOIN`) are
 accepted and do nothing.
 
 Changing `picotron_*` settings needs a restart. The card's state is not stored
-in snapshots, and it is not available in the browser build.
+in snapshots, and it is not available in the browser build. On Windows the
+card can be fitted, but its DB9 is not connected and `ATD` answers
+`NO DIALTONE`.
 
 ## Command line
 
