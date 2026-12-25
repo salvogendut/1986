@@ -153,8 +153,8 @@ jobs:
         include:
           - runner: macos-15
             arch: arm64
-          - runner: macos-15-intel
-            arch: x86_64
+          # No Intel (x86_64) build: on macos-15-intel the Homebrew install
+          # step hung for over 15 minutes (PR #160). macOS is Apple Silicon only.
     runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
@@ -228,7 +228,6 @@ jobs:
           cp artifacts/1986-fedora-x86_64-rpm/*.rpm assets/
           cp artifacts/1986-debian-amd64-deb/*.deb assets/
           cp artifacts/1986-macos-arm64/*.zip assets/
-          cp artifacts/1986-macos-x86_64/*.zip assets/
           cp artifacts/1986-flatpak-x86_64/1986.flatpak \
             "assets/1986-${GITHUB_REF_NAME}-x86_64.flatpak"
           (cd artifacts/1986-windows-x86_64 && \
