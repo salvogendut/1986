@@ -156,6 +156,9 @@ static void usage(const char *argv0) {
         "  --paste-at N     delay --paste until emulated frame N\n"
         "  --frames N       exit after N emulated frames\n"
         "  --no-throttle    run without real-time frame pacing\n"
+        "  --picotron       fit the PICOTRON/232/W card (6551 at $DE00, DB9 on a PTY)\n"
+        "  --picotron-modem start the card's 6551 on the Wi-Fi modem instead of the DB9\n"
+        "  --picotron-tcp N put the card's DB9 on localhost:N instead of a PTY\n"
         "  --help           this message\n"
         "\n"
         "  F1     Swap host joystick port (1/2)\n"
@@ -192,6 +195,8 @@ int main(int argc, char **argv) {
     long paste_frame = 0;
     long frames_arg = -1;
     bool no_throttle = false;
+    bool picotron_arg = false, picotron_modem_arg = false;
+    int picotron_tcp_arg = 0;
     char cfg_path[CONFIG_PATH_MAX];
 
     for (int i = 1; i < argc; i++) {
@@ -214,6 +219,12 @@ int main(int argc, char **argv) {
         else if (!strcmp(argv[i], "--paste-at") && i + 1 < argc) paste_frame = atol(argv[++i]);
         else if (!strcmp(argv[i], "--frames") && i + 1 < argc) frames_arg = atol(argv[++i]);
         else if (!strcmp(argv[i], "--no-throttle")) no_throttle = true;
+        else if (!strcmp(argv[i], "--picotron")) picotron_arg = true;
+        else if (!strcmp(argv[i], "--picotron-modem")) picotron_arg = picotron_modem_arg = true;
+        else if (!strcmp(argv[i], "--picotron-tcp") && i + 1 < argc) {
+            picotron_arg = true;
+            picotron_tcp_arg = atoi(argv[++i]);
+        }
         else if (!strcmp(argv[i], "--help") || !strcmp(argv[i], "-h")) { usage(argv[0]); return 0; }
         else if (argv[i][0] == '-') { usage(argv[0]); return 1; }
     }
@@ -228,6 +239,12 @@ int main(int argc, char **argv) {
     if (disk_path) snprintf(cfg.disk_path, sizeof(cfg.disk_path), "%s", disk_path);
     if (tape_path) snprintf(cfg.tape_path, sizeof(cfg.tape_path), "%s", tape_path);
     if (cart_path) snprintf(cfg.cart_path, sizeof(cfg.cart_path), "%s", cart_path);
+    if (picotron_arg) cfg.picotron_enabled = true;
+    if (picotron_modem_arg) cfg.picotron_link = 1;
+    if (picotron_tcp_arg > 0 && picotron_tcp_arg < 65536) {
+        snprintf(cfg.picotron_rs232, sizeof(cfg.picotron_rs232), "tcp");
+        cfg.picotron_rs232_port = picotron_tcp_arg;
+    }
     g_boot_trace = getenv("C128_BOOT_TRACE") != NULL;
     g_sid_trace = getenv("C128_SID_TRACE") != NULL;
     g_debug_enabled = g_boot_trace;
@@ -831,6 +848,14 @@ int main(int argc, char **argv) {
                 stop_video_capture();
             }
 
+            /* The card asked to keep its link for power-on, as its flash would. */
+            if (c.picotron.save_requested) {
+                c.picotron.save_requested = false;
+                cfg.picotron_link = c.picotron.link_default;
+                if (!config_save_picotron_link(cfg_path, cfg.picotron_link))
+                    fprintf(stderr, "1986: could not save the PICOTRON link to '%s'\n", cfg_path);
+            }
+
             /* One-shot frame capture (C128_SAVE_PPM=<path>) for visual debug. */
             if (g_save_ppm && c128_frame_count == g_save_ppm_frame) {
                 display_save_ppm_active(&c.display, g_save_ppm);
@@ -903,6 +928,7 @@ int main(int argc, char **argv) {
     if (drive2_exit_status == -2)
         fprintf(stderr, "1986: unsaved drive 2 GCR write at exit; original disk image was not overwritten\n");
     c128_eject_tape(&c);
+    p128_shutdown(&c.picotron);           /* closes sockets, removes the PTY alias */
     display_destroy(&c.display);
     return drive_exit_status == -2 || drive2_exit_status == -2 ? 1 : 0;
 }

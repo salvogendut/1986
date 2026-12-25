@@ -22,6 +22,7 @@ src/
   mem.*       - C128 memory map (RAM banks + ROM + I/O window)
   mmu.*       - C128 MMU registers ($D500 block, $00/$01 port)
   reu.*       - 1700/1764/1750 RAM expansion controller and cycle-stepped DMA
+  picotron128.* - PICOTRON/232/W card: 6551, link register, Hayes modem, DB9 PTY/TCP
   vic.*       - MOS 8564 VIC-IIe (40-column text, bitmap, and sprites)
   vdc.*       - MOS 8563 VDC (80-column) register file
   cia.*       - MOS 6526 CIA1/CIA2 register file
@@ -41,6 +42,7 @@ tests/
   test_cpu.c  - 8502 sanity (adds, branches, stores)
   test_mmu.c  - MMU register behaviour
   test_reu.c  - REU registers, four DMA modes, autoload, wrapping and IRQs
+  test_picotron128.c - card registers, pacing, IRQs, link, modem, TCP call, PTY alias
   test_sid.c  - SID oscillator, envelope, routing, and audio samples
   test_config.c - config roundtrip
   test_gifcap.c - GIF encoder output
@@ -132,6 +134,37 @@ Tests cover the standalone REC, mapped DMA and peripheral scheduling in
 BASIC 7.0 `STASH`/`FETCH` through REU bank 7. Power-on RAM is deterministically
 zeroed, matching the project's other volatile memories rather than VICE's
 configurable power-on pattern.
+
+## PICOTRON/232/W card
+
+`picotron128.c` models the PICOTRON/232/W C128 cartridge from the
+picotron232w project (a Raspberry Pi Pico answering the cartridge port). It is
+written fresh for 1986 from the card's register map, not from its firmware;
+the DB9 pseudo-terminal and TCP plumbing follow 1983's `rs232.c`. The 6551 is
+timed in 1 MHz bus cycles: one received byte per character time, TDRE back one
+character after a write (or when the shifter frees), and the SwiftLink's
+doubled rate table plus the Turbo232 enhanced-speed register at `+7`.
+Interrupt conditions match the card: RDRF with receive interrupts on, TDRE
+rising in transmit-interrupt mode, and DCD/DSR changes; a status read
+acknowledges. The machine's combiner routes the card to `/NMI` (default) or
+`/IRQ`, and clocks it once per bus cycle after `bus_cycles` advances, so the
+same device serves the 8502 and Z80 port I/O.
+
+The modem half is the card's Hayes command set over a non-blocking host
+socket. Name lookup is synchronous (`getaddrinfo`) and the connect completes
+in the poll, which runs every 1024 bus cycles together with the DB9 backend;
+`CONNECT` reports the 6551 rate. Telnet negotiation (refuse everything but
+SGA, accept ECHO/SGA, strip subnegotiation, double `0xFF`) is handled inside
+the modem, as on the card, unless `ATNET0`. `+++` guard times are measured in
+bus cycles. Wi-Fi commands are accepted without effect; the link register
+always reports Wi-Fi up.
+
+The card is not in snapshots, and the host half (`PICOTRON128_HOST`) is
+compiled out for Emscripten, where the card has no DB9 or network.
+`test_picotron128.c` covers the registers, mirrors, pacing, interrupts, the
+link register's save bit across reset, modem commands, a real call to a
+loopback listener (Telnet stripping and IAC doubling both ways, escape, hang-up,
+refused calls), and the PTY alias's refusal to replace anything but a symlink.
 
 ## Status: BASIC and CP/M boot
 

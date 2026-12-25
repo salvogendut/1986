@@ -54,6 +54,55 @@ that volatile memory. Selecting a size while Off does not attach the device.
 Snapshots preserve the fitted REU, its contents and pending DMA state;
 standalone battery-backed REU image files are not implemented.
 
+## PICOTRON/232/W card
+
+`--picotron` (or `picotron_enabled = 1`) fits an emulated PICOTRON/232/W C128
+cartridge: a SwiftLink/Turbo232-compatible 6551 ACIA at `$DE00` that the card
+can switch between its DB9 serial port and a Hayes-style Wi-Fi modem. Terminal
+programs written for the SwiftLink (and CP/M programs on the Z80, through
+`IN`/`OUT` on the same addresses) see an ordinary 6551; the extra registers are:
+
+| Address | Register |
+|---------|----------|
+| `$DE00`-`$DE03` | 6551 data, status, command, control (SwiftLink doubled rates) |
+| `$DE04` | Link. Write bit 0: 0 DB9, 1 modem; bit 1: CTS flow; bit 7: also keep it for power-on. Reads add bit 2 (Wi-Fi fitted), 3 (Wi-Fi up), 4 (call online), 5 (CTS asserted) |
+| `$DE05`/`$DE06` | Signature `P` `T` |
+| `$DE07` | Turbo232 enhanced speed (230400/115200/57600/28800 when control bits 0-3 are 0) |
+
+The block repeats every 8 bytes up to `$DEFF`; `picotron_page = df` moves it
+to `$DF00` (not together with the REU). The 6551 interrupt goes to `/NMI`, as on
+a SwiftLink, unless `picotron_interrupt = irq`.
+
+**DB9.** The emulated DB9 is a pseudo-terminal: 1986 prints its name at start
+and keeps the alias in `picotron_pty_link` (default `/tmp/1986-picotron`)
+pointing at it, so `screen /tmp/1986-picotron` or `minicom -D /tmp/1986-picotron`
+is the far end. An existing symlink there is replaced; any other file is left
+alone and the alias is skipped. With `--picotron-tcp N` (or `picotron_rs232 = tcp`)
+the DB9 is instead a TCP listener on `localhost:N` for one client at a time
+(`nc localhost N`). `picotron_rs232 = none` leaves it unconnected. A PTY lives
+in the `/dev/pts` of the process that made it: if 1986 runs inside a container
+(Toolbox, Distrobox), open the alias from inside the same container, or use TCP.
+
+**Modem.** Select it with `POKE 56836,1` (`POKE 56836,129` also keeps it for
+power-on) or start with `--picotron-modem`. The host's own network stands in
+for the card's Wi-Fi. The modem answers the usual Hayes commands at whatever
+rate the 6551 is set to:
+
+```basic
+B=56832:POKE B+3,31:POKE B+2,11:POKE B+4,1
+```
+
+then `ATDT host:port` (port 23 if omitted) dials a Telnet server and answers
+`CONNECT <rate>`; `+++` with one-second guard times returns to command mode,
+`ATO` goes back online, `ATH` (or dropping DTR) hangs up. Telnet negotiation
+is answered by the modem (`ATNET0` turns it off for raw TCP). `ATE`, `ATV`,
+`ATQ`, `ATZ`, `AT&F`, `AT&C`, `AT&D`, `ATI` and `A/` behave as on the card;
+the card's Wi-Fi set-up commands (`AT$SSID=`, `AT$PASS=`, `AT$JOIN`) are
+accepted and do nothing.
+
+Changing `picotron_*` settings needs a restart. The card's state is not stored
+in snapshots, and it is not available in the browser build.
+
 ## Command line
 
 ```
@@ -75,6 +124,9 @@ standalone battery-backed REU image files are not implemented.
 | `--paste-at N` | Delay `--paste` until emulated frame N. |
 | `--frames N` | Exit after N emulated frames. |
 | `--no-throttle` | Run without real-time frame pacing; SID state still advances, but host audio playback is disabled. |
+| `--picotron` | Fit the PICOTRON/232/W card (6551 at `$DE00`, DB9 on a pseudo-terminal). |
+| `--picotron-modem` | Fit the card and start its 6551 on the Wi-Fi modem instead of the DB9. |
+| `--picotron-tcp N` | Fit the card with its DB9 on a `localhost:N` TCP listener instead of a pseudo-terminal. |
 | `--help` | Show help. |
 
 ## Configuration

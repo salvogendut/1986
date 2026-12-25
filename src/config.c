@@ -25,6 +25,13 @@ void config_set_defaults(Config *cfg) {
     cfg->vdc_ram_kb = 64;
     cfg->reu_enabled = false;
     cfg->reu_size_kb = 512;
+    cfg->picotron_enabled = false;
+    cfg->picotron_page = 0xDE;
+    cfg->picotron_irq = false;
+    cfg->picotron_link = 0;
+    snprintf(cfg->picotron_rs232, sizeof(cfg->picotron_rs232), "pty");
+    cfg->picotron_rs232_port = 6551;
+    snprintf(cfg->picotron_pty_link, sizeof(cfg->picotron_pty_link), "/tmp/1986-picotron");
     cfg->double_z80_frequency = false;
     cfg->gif_width = 320;
     cfg->gif_fps = 25;
@@ -121,6 +128,16 @@ static void parse_line(Config *cfg, const char *line) {
     else if (!strcasecmp(key, "vdc_ram_kb")) cfg->vdc_ram_kb = atoi(value);
     else if (!strcasecmp(key, "reu_enabled")) cfg->reu_enabled = atoi(value) != 0;
     else if (!strcasecmp(key, "reu_size_kb")) cfg->reu_size_kb = atoi(value);
+    else if (!strcasecmp(key, "picotron_enabled")) cfg->picotron_enabled = atoi(value) != 0;
+    else if (!strcasecmp(key, "picotron_page"))
+        cfg->picotron_page = !strcasecmp(value, "df") || !strcasecmp(value, "io2") ? 0xDF : 0xDE;
+    else if (!strcasecmp(key, "picotron_interrupt")) cfg->picotron_irq = !strcasecmp(value, "irq");
+    else if (!strcasecmp(key, "picotron_link")) cfg->picotron_link = !strcasecmp(value, "modem") ? 1 : 0;
+    else if (!strcasecmp(key, "picotron_rs232"))
+        snprintf(cfg->picotron_rs232, sizeof(cfg->picotron_rs232), "%.7s", value);
+    else if (!strcasecmp(key, "picotron_rs232_port")) cfg->picotron_rs232_port = atoi(value);
+    else if (!strcasecmp(key, "picotron_pty_link"))
+        snprintf(cfg->picotron_pty_link, sizeof(cfg->picotron_pty_link), "%s", value);
     else if (!strcasecmp(key, "double_z80_frequency")) cfg->double_z80_frequency = atoi(value) != 0;
     else if (!strcasecmp(key, "gif_width"))     cfg->gif_width = atoi(value);
     else if (!strcasecmp(key, "gif_fps"))       cfg->gif_fps = atoi(value);
@@ -200,6 +217,10 @@ bool config_load(Config *cfg, const char *path) {
     if (cfg->reu_size_kb != 128 && cfg->reu_size_kb != 256 && cfg->reu_size_kb != 512)
         cfg->reu_size_kb = 512;
     if (cfg->main_input_port != 1 && cfg->main_input_port != 2) cfg->main_input_port = 2;
+    if (strcmp(cfg->picotron_rs232, "pty") && strcmp(cfg->picotron_rs232, "tcp") &&
+        strcmp(cfg->picotron_rs232, "none"))
+        snprintf(cfg->picotron_rs232, sizeof(cfg->picotron_rs232), "pty");
+    if (cfg->picotron_rs232_port < 1 || cfg->picotron_rs232_port > 65535) cfg->picotron_rs232_port = 6551;
     for (int i = 0; i < 2; ++i)
         if (cfg->joy_port_mode[i] != JOYPORT_JOYSTICK &&
             cfg->joy_port_mode[i] != JOYPORT_MOUSE)
@@ -229,6 +250,13 @@ bool config_save(const Config *cfg, const char *path) {
     fprintf(f, "vdc_ram_kb = %d\n", cfg->vdc_ram_kb);
     fprintf(f, "reu_enabled = %d\n", cfg->reu_enabled ? 1 : 0);
     fprintf(f, "reu_size_kb = %d\n", cfg->reu_size_kb);
+    fprintf(f, "picotron_enabled = %d\n", cfg->picotron_enabled ? 1 : 0);
+    fprintf(f, "picotron_page = %s\n", cfg->picotron_page == 0xDF ? "df" : "de");
+    fprintf(f, "picotron_interrupt = %s\n", cfg->picotron_irq ? "irq" : "nmi");
+    fprintf(f, "picotron_link = %s\n", cfg->picotron_link ? "modem" : "db9");
+    fprintf(f, "picotron_rs232 = %s\n", cfg->picotron_rs232);
+    fprintf(f, "picotron_rs232_port = %d\n", cfg->picotron_rs232_port);
+    fprintf(f, "picotron_pty_link = %s\n", cfg->picotron_pty_link);
     fprintf(f, "double_z80_frequency = %d\n", cfg->double_z80_frequency ? 1 : 0);
     fprintf(f, "gif_width = %d\n", cfg->gif_width);
     fprintf(f, "gif_fps = %d\n", cfg->gif_fps);
@@ -275,6 +303,13 @@ bool config_save_column_mode(const char *path, bool col_mode_80) {
     Config stored;
     config_load(&stored, path); /* also installs defaults when path is absent */
     stored.col_mode_80 = col_mode_80;
+    return config_save(&stored, path);
+}
+
+bool config_save_picotron_link(const char *path, int link) {
+    Config stored;
+    config_load(&stored, path);
+    stored.picotron_link = link ? 1 : 0;
     return config_save(&stored, path);
 }
 

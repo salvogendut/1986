@@ -15,6 +15,7 @@ dist_man1_MANS = 1986.1
 	src/cpu.c \
 	src/mem.c \
 	src/reu.c \
+	src/picotron128.c \
 	src/cartridge.c \
 	src/mmu.c \
 	src/vic.c \
@@ -60,6 +61,7 @@ noinst_HEADERS = \
 	src/cpu.h \
 	src/mem.h \
 	src/reu.h \
+	src/picotron128.h \
 	src/cartridge.h \
 	src/mmu.h \
 	src/vic.h \
@@ -158,7 +160,7 @@ EXTRA_DIST = LICENSE README.md ROMS.md Development.md USAGE.md CONTROLS.md INSTA
 	tests/Makefile tests/test_cpu.c tests/test_mmu.c tests/test_mem.c \
 	tests/test_cartridge.c tests/test_cia.c tests/test_sid.c tests/test_config.c \
 	tests/test_frame_pacer.c tests/test_drive_warp.c tests/test_machine_clock.c \
-	tests/test_real_drives.c tests/test_wd1770_write.c tests/test_reu.c \
+	tests/test_real_drives.c tests/test_wd1770_write.c tests/test_reu.c tests/test_picotron128.c \
 	tests/test_joyport.c tests/test_c128_keyboard.c tests/test_gifcap.c tests/test_videocap.c \
 	tests/test_mos6502dis.c \
 	tests/test_d64.c tests/test_d64_save.c tests/test_disk_formats.c \

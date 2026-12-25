@@ -273,14 +273,17 @@ void c128_vdc_port_write(C128 *c, u16 addr, u8 val) {
  * line to the active CPU immediately instead of leaving it asserted until
  * the next raster-line boundary. */
 static void c128_refresh_interrupt_lines(C128 *c) {
-    bool irq = cia_irq_line(&c->cia1) || (c->vic.irq_status & 0x80) || reu_irq(&c->reu);
+    bool card = p128_irq(&c->picotron);
+    bool irq = cia_irq_line(&c->cia1) || (c->vic.irq_status & 0x80) || reu_irq(&c->reu) ||
+               (card && c->picotron.use_irq);
     if (mmu_cpu_is_8502(&c->mem.mmu)) {
         bool bank_access = kernal_bank_access_active(c);
         if (irq && bank_access)
             cpu_irq_defer(&c->cpu);
         else
             cpu_irq(&c->cpu, irq);
-        cpu_nmi(&c->cpu, cia_irq_line(&c->cia2) || c->restore_down);
+        cpu_nmi(&c->cpu, cia_irq_line(&c->cia2) || c->restore_down ||
+                (card && !c->picotron.use_irq));
     } else {
         c->z80.pending_irq = irq;
     }
@@ -365,15 +368,20 @@ static u8 io_read(C128 *c, u16 addr) {
          * the $D600-$D6FF device independently of the active personality. */
         v = c128_vdc_port_read(c, addr);
     }
+    else if (p128_decodes(&c->picotron, addr)) v = p128_read(&c->picotron, addr);
     else if (addr >= 0xDF00) v = reu_read(&c->reu, addr);
     else v = 0xFF;
-    if ((addr >= 0xD000 && addr < 0xD400) ||
-        (addr >= 0xDC00 && addr < 0xDE00) || addr >= 0xDF00)
+    if ((addr >= 0xD000 && addr < 0xD400) || addr >= 0xDC00)
         c128_refresh_interrupt_lines(c);
     return v;
 }
 
 static void io_write(C128 *c, u16 addr, u8 val) {
+    if (p128_decodes(&c->picotron, addr)) {
+        p128_write(&c->picotron, addr, val);
+        c128_refresh_interrupt_lines(c);
+        return;
+    }
     if (addr >= 0xDF00) {
         reu_write(&c->reu, addr, val);
         c128_refresh_interrupt_lines(c);
@@ -665,6 +673,7 @@ static u8 debug_io_peek(C128 *c, u16 address) {
         Cia copy = c->cia2;
         return cia_read(&copy, address);
     }
+    if (p128_decodes(&c->picotron, address)) return p128_peek(&c->picotron, address);
     if (address >= 0xdf00) return reu_peek(&c->reu, address);
     return 0xff;
 }
@@ -834,6 +843,10 @@ void c128_init(C128 *c, Config *cfg) {
     tape_init(&c->tape);
     reu_configure(&c->reu, cfg->reu_enabled ? (unsigned)cfg->reu_size_kb : 0);
     reu_reset(&c->reu);
+    p128_init(&c->picotron);
+    p128_configure(&c->picotron, cfg->picotron_enabled, (u8)cfg->picotron_page,
+                   cfg->picotron_irq, (u8)cfg->picotron_link, cfg->picotron_rs232,
+                   cfg->picotron_rs232_port, cfg->picotron_pty_link);
     config_normalize_drive_units(cfg);
     drive_init(&c->drive, cfg);
     drive_set_media_change_hook(&c->drive, flush_integrated_drive, c);
@@ -877,6 +890,7 @@ static void c128_reset_internal(C128 *c, bool power_cycle) {
     c->z80_peripheral_remainder = 0;
     kbd_reset(&c->kbd);
     reu_reset(&c->reu);
+    p128_reset(&c->picotron);
     c->kbd.caps_lock = caps_lock; /* physical locking switch survives RESET */
     c->restore_down = false;
     joyports_reset(&c->joyports);
@@ -957,6 +971,7 @@ static void c128_clock_halves(C128 *c, unsigned halves) {
         vic_clock_half(&c->vic, &c->mem);
         if (c->vic.beam_half_clock & 1) continue;
         ++c->bus_cycles;
+        if (c->picotron.present) p128_clock(&c->picotron, c->bus_cycles);
         if (c->vic.cycle == 0)
             vdc_set_raster_line(&c->vdc, c->vic.current_raster);
         cia_tick(&c->cia1, 1);

@@ -21,6 +21,9 @@ disk access and experimental ROM-backed 1571CR and 1581 paths.
   1351 mouse input.
 - Optional 128/256/512 KiB RAM Expansion Unit (REU), enabled under General,
   with BASIC 7.0 `STASH`/`FETCH`/`SWAP` support and snapshot preservation.
+- Optional PICOTRON/232/W cartridge: a SwiftLink/Turbo232-compatible 6551
+  whose line switches between a DB9 (host pseudo-terminal or TCP port) and a
+  Hayes Wi-Fi modem that dials Telnet hosts; see [USAGE](USAGE.md#picotron232w-card).
 - D64, D71 and D81 images, standalone PRG loading, two IEC units, and atomic
   image write-back through the fast virtual drive.
 - Experimental ROM-backed 1571CR emulation with line-level IEC, D64/D71 GCR

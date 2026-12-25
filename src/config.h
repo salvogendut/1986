@@ -33,6 +33,14 @@ typedef struct {
     int        vdc_ram_kb;         /* fitted VDC RAM: 16 or 64 (DCR default) */
     bool       reu_enabled;        /* optional cartridge-port RAM expansion */
     int        reu_size_kb;        /* 128 (1700), 256 (1764), 512 (1750) */
+    /* PICOTRON/232/W C128 card: SwiftLink/Turbo232 6551 + Wi-Fi Hayes modem. */
+    bool       picotron_enabled;
+    int        picotron_page;      /* 0xDE (I/O1, default) or 0xDF (I/O2) */
+    bool       picotron_irq;       /* interrupt on /IRQ instead of /NMI */
+    int        picotron_link;      /* power-on line: 0 DB9, 1 Wi-Fi modem */
+    char       picotron_rs232[8];  /* DB9 host end: "pty", "tcp" or "none" */
+    int        picotron_rs232_port;/* TCP port for "tcp" (localhost) */
+    char       picotron_pty_link[CONFIG_PATH_MAX]; /* stable PTY alias */
     bool       double_z80_frequency; /* optional effective 4 MHz Z80 mod */
     int        gif_width;          /* F6 GIF capture width */
     int        gif_fps;            /* F6 GIF capture fps */
@@ -87,6 +95,8 @@ bool config_save(const Config *cfg, const char *path);
 bool config_save_column_mode(const char *path, bool col_mode_80);
 /* Save the F1 host-port shortcut without overwriting other settings. */
 bool config_save_input_port(const char *path, int port);
+/* The PICOTRON card's "keep for power-on" link bit (write bit 7 of +4). */
+bool config_save_picotron_link(const char *path, int link);
 
 /* Resolve the config file location: $HOME/.config/1986/1986.conf (or a
  * relative "1986.conf" if HOME is unset). C128_CONFIG_PATH overrides this
